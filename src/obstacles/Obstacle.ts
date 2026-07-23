@@ -29,6 +29,7 @@ export class Obstacle {
     this.anim = rng() * 10;
     this.rotation = 0;
     this.variant = variant;
+    this.baseY = 0;
 
     switch (type) {
       case "rock":

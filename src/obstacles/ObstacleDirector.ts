@@ -31,8 +31,8 @@ export class ObstacleDirector {
     this.nextSpawnDistance -= speed * dt;
 
     if (this.nextSpawnDistance <= 0) {
-      this.spawnPattern(view, difficulty, weights);
-      this.nextSpawnDistance = this.computeGap(speed, difficulty);
+      const extraGap = this.spawnPattern(view, difficulty, weights);
+      this.nextSpawnDistance = this.computeGap(speed, difficulty) + extraGap;
     }
 
     for (let i = this.obstacles.length - 1; i >= 0; i--) {
@@ -53,7 +53,9 @@ export class ObstacleDirector {
     }
   }
 
-  private spawnPattern(view: View, difficulty: number, weights: Record<string, number>): void {
+  /** Spawns the next obstacle(s) and returns extra spacing to add to the base gap. */
+  private spawnPattern(view: View, difficulty: number, weights: Record<string, number>): number {
+    let extraGap = 0;
     let type = weightedPick(this.rng, weights as Record<ObstacleType, number>);
 
     if (type === "bird" && difficulty < 0.12) type = "rock";
@@ -71,15 +73,17 @@ export class ObstacleDirector {
 
     if (type === "bird") {
       this.lastBirdAt = this.distance;
-      this.nextSpawnDistance += 220;
+      extraGap += 220;
     }
 
     if (difficulty > 0.58 && (type === "rock" || type === "bush") && this.rng() < 0.24) {
       const secondX = x + randRange(this.rng, 360, 480);
       const secondType: ObstacleType = this.rng() < 0.5 ? "rock" : "bush";
       this.spawn(secondType, secondX, view.groundY, 0);
-      this.nextSpawnDistance += 260;
+      extraGap += 260;
     }
+
+    return extraGap;
   }
 
   private spawn(type: ObstacleType, x: number, groundY: number, variant: number): void {
