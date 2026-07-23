@@ -468,19 +468,25 @@ export class Turtle {
     ctx.arc(headX + 2.6, headY - 4.4, 1.3, 0, Math.PI * 2);
     ctx.fill();
 
+    ctx.restore();
+
+    // Drawn outside the squash/stretch/rotate transform so the shield always
+    // reads as a clean circle instead of warping with the turtle's animation.
     if (this.shield) {
+      const shieldPulse = reducedMotion ? 1 : 1 + Math.sin(time * 6) * 0.06;
+
       ctx.save();
-      ctx.strokeStyle = rgba("#8be9fd", 0.82);
+      ctx.translate(rx, ry + this.currentHeight * 0.04);
+      ctx.scale(this.scale, this.scale);
+      ctx.strokeStyle = rgba("#8be9fd", 0.85);
       ctx.lineWidth = 3;
-      ctx.shadowColor = rgba("#8be9fd", 0.5);
+      ctx.shadowColor = rgba("#8be9fd", 0.55);
       ctx.shadowBlur = 18;
       ctx.beginPath();
-      ctx.arc(0, 0, 40, 0, Math.PI * 2);
+      ctx.arc(0, 0, 40 * shieldPulse, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
-
-    ctx.restore();
   }
 
   private drawLeg(
