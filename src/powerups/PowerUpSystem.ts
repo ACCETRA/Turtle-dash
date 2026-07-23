@@ -1,4 +1,13 @@
-import { drawRoundRect, lerp, randRange, weightedPick, type RNG, type View } from "../utils/core";
+import { rectsOverlap } from "../physics/collision";
+import {
+  drawRoundRect,
+  lerp,
+  randRange,
+  weightedPick,
+  type Rect,
+  type RNG,
+  type View,
+} from "../utils/core";
 import type { Turtle } from "../entities/Turtle";
 
 export type PowerUpType =
@@ -126,11 +135,11 @@ export class PowerUpDirector {
     this.nextSpawnDistance = randRange(rng, 2200, 3600);
   }
 
-  update(dt: number, speed: number, view: View): void {
+  update(dt: number, speed: number, view: View, obstacleBounds: Rect[] = []): void {
     this.nextSpawnDistance -= speed * dt;
 
     if (this.nextSpawnDistance <= 0) {
-      this.spawn(view);
+      this.spawn(view, obstacleBounds);
       this.nextSpawnDistance = randRange(this.rng, 2600, 4300);
     }
 
@@ -146,13 +155,23 @@ export class PowerUpDirector {
     }
   }
 
+  reflow(deltaY: number): void {
+    for (const powerup of this.powerups) {
+      if (!powerup.active) continue;
+
+      powerup.y += deltaY;
+      powerup.baseY += deltaY;
+      powerup.prevY += deltaY;
+    }
+  }
+
   draw(ctx: CanvasRenderingContext2D, alpha = 1): void {
     for (const powerup of this.powerups) {
       powerup.render(ctx, alpha);
     }
   }
 
-  private spawn(view: View): void {
+  private spawn(view: View, obstacleBounds: Rect[]): void {
     const type = weightedPick(this.rng, {
       shield: 18,
       magnet: 18,
@@ -167,7 +186,20 @@ export class PowerUpDirector {
 
     const powerup = this.pool.pop() ?? new PowerUp();
     const x = view.width + 120;
-    const y = view.groundY - randRange(this.rng, 84, 190);
+    let y = view.groundY - randRange(this.rng, 84, 190);
+    let clear = false;
+
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const bounds = { x: x - 28, y: y - 28, w: 56, h: 56 };
+      clear = !obstacleBounds.some((obstacle) => rectsOverlap(bounds, obstacle));
+      if (clear) break;
+      y = view.groundY - randRange(this.rng, 84, 220);
+    }
+
+    if (!clear) {
+      this.pool.push(powerup);
+      return;
+    }
 
     powerup.reset(type, x, y, this.rng);
     this.powerups.push(powerup);
@@ -245,8 +277,8 @@ export class PowerUpManager {
       effect.time -= dt;
 
       if (effect.time <= 0) {
-        this.removeEffect(effect.type, turtle);
         this.active.splice(i, 1);
+        this.removeEffect(effect.type, turtle);
       }
     }
   }
@@ -291,9 +323,7 @@ export class PowerUpManager {
     }
 
     if (type === "invincibility") {
-      turtle.invuln = Math.min(turtle.invuln, 0);
+      if (!this.has("giant")) turtle.invuln = 0;
     }
   }
 }
-
-type Rect = { x: number; y: number; w: number; h: number };

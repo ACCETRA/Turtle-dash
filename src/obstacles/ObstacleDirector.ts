@@ -20,6 +20,12 @@ export class ObstacleDirector {
     this.distance = 0;
   }
 
+  reflow(deltaY: number): void {
+    for (const obstacle of this.obstacles) {
+      if (obstacle.active) obstacle.reflow(deltaY);
+    }
+  }
+
   update(
     dt: number,
     speed: number,

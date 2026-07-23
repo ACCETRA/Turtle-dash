@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EventBus } from "../engine/EventBus";
+import { GAME } from "../game/constants";
 import type { View } from "../utils/core";
 import { Turtle } from "./Turtle";
 
@@ -78,5 +79,29 @@ describe("Turtle physics", () => {
     expect(turtle.onHit()).toBe(false);
     expect(turtle.shield).toBe(false);
     expect(turtle.invuln).toBeGreaterThan(0);
+  });
+
+  it.each([0.66, 1.36])("keeps a scaled turtle resting on the ground at scale %s", (scale) => {
+    const turtle = new Turtle(new EventBus(), makeView(), "classic");
+    turtle.targetScale = scale;
+
+    for (let i = 0; i < 120; i++) {
+      turtle.update(STEP, 400, 300);
+    }
+
+    const visualBottom = turtle.y + (GAME.turtleHeight * turtle.scale) / 2;
+    expect(visualBottom).toBeCloseTo(300, 5);
+  });
+
+  it("scales the hitbox forgiveness inset with the turtle", () => {
+    const turtle = new Turtle(new EventBus(), makeView(), "classic");
+    const normal = turtle.getHitbox();
+
+    turtle.scale = 0.66;
+    turtle.snapToGround(300);
+    const tiny = turtle.getHitbox();
+
+    expect(tiny.w).toBeCloseTo(normal.w * 0.66, 5);
+    expect(tiny.h).toBeCloseTo(normal.h * 0.66, 5);
   });
 });

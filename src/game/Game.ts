@@ -55,6 +55,7 @@ export class Game {
 
   private isTouchDevice = "ontouchstart" in window || navigator.maxTouchPoints > 0;
   private orientationBlocked = false;
+  private pausedForOrientation = false;
 
   private themes = new ThemeManager();
   private particles = new ParticleSystem();
@@ -216,6 +217,7 @@ export class Game {
 
     const width = window.innerWidth;
     const height = window.innerHeight;
+    const oldGroundY = this.view.groundY;
 
     this.view.dpr = dpr;
     this.view.width = width;
@@ -226,6 +228,7 @@ export class Game {
     // aspect ratios rather than exploding on tall/short screens.
     const groundBand = clamp(Math.min(width, height) * 0.2, 78, 176);
     this.view.groundY = height - groundBand;
+    const groundDelta = oldGroundY === 0 ? 0 : this.view.groundY - oldGroundY;
 
     this.canvas.width = Math.floor(width * dpr);
     this.canvas.height = Math.floor(height * dpr);
@@ -235,9 +238,15 @@ export class Game {
 
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+    if (groundDelta !== 0) {
+      this.obstacles.reflow(groundDelta);
+      this.collectibles.reflow(groundDelta);
+      this.powerups.reflow(groundDelta);
+    }
+
     if (this.turtle) {
       this.turtle.x = Math.min(240, width * 0.24);
-      this.turtle.snapToGround(this.view.groundY);
+      this.turtle.reflow(groundDelta, this.view.groundY);
     }
 
     this.updateOrientation();
@@ -258,7 +267,11 @@ export class Game {
     this.ui.setRotateHint(blocked);
 
     if (blocked && this.state === "playing") {
+      this.pausedForOrientation = true;
       this.pause();
+    } else if (!blocked && this.pausedForOrientation) {
+      this.pausedForOrientation = false;
+      this.resume();
     }
   }
 
@@ -267,19 +280,27 @@ export class Game {
     this.speed = 0;
     this.cameraShake = 0;
     this.timeScale = 1;
+    this.pausedForOrientation = false;
 
     this.audio.stopMusic();
     this.turtle.reset();
+    this.obstacles.reset(this.rng);
+    this.collectibles.reset(this.rng);
+    this.powerups.reset(this.rng);
+    this.powerupManager.reset(this.turtle);
     this.particles.clear();
+    this.themes.reset();
 
     this.ui.showMenu();
     this.ui.setTouchVisible(false);
   }
 
   private startRun(seed?: number): void {
+    this.audio.init();
     this.rng = mulberry32(seed ?? ((Date.now() ^ (this.save.data.totalRuns + 1) * 0x9e3779b9) >>> 0));
 
     this.state = "playing";
+    this.pausedForOrientation = false;
 
     this.time = 0;
     this.distance = 0;
@@ -303,10 +324,16 @@ export class Game {
     this.powerups.reset(this.rng);
     this.powerupManager.reset(this.turtle);
     this.particles.clear();
+    this.themes.reset();
 
     this.ui.showHUD();
     this.ui.setTouchVisible(true);
     this.audio.startMusic(this.themes.activeTheme);
+
+    if (this.orientationBlocked) {
+      this.pausedForOrientation = true;
+      this.pause();
+    }
   }
 
   private pause(): void {
@@ -314,13 +341,15 @@ export class Game {
 
     this.state = "paused";
     this.ui.showPause();
+    this.ui.setTouchVisible(false);
   }
 
   private resume(): void {
-    if (this.state !== "paused") return;
+    if (this.state !== "paused" || this.orientationBlocked) return;
 
     this.state = "playing";
     this.ui.hidePause();
+    this.ui.setTouchVisible(true);
   }
 
   private update(dt: number): void {
@@ -340,7 +369,7 @@ export class Game {
     if (this.state === "paused") return;
 
     this.time += dt;
-    this.themes.update(dt);
+    if (this.state === "playing") this.themes.update(dt);
 
     if (this.cameraShake > 0 && !this.save.data.settings.reducedMotion) {
       this.cameraShake = Math.max(0, this.cameraShake - dt * 1.35);
@@ -411,6 +440,9 @@ export class Game {
       difficulty,
       this.themes.activeTheme.obstacleWeights
     );
+    const obstacleBounds = this.obstacles.obstacles
+      .filter((obstacle) => obstacle.active)
+      .map((obstacle) => obstacle.getHitbox());
 
     this.collectibles.update(
       sdt,
@@ -418,10 +450,11 @@ export class Game {
       this.view,
       this.turtle,
       this.powerupManager.has("magnet"),
-      GAME.magnetRadius
+      GAME.magnetRadius,
+      obstacleBounds
     );
 
-    this.powerups.update(sdt, effectiveSpeed, this.view);
+    this.powerups.update(sdt, effectiveSpeed, this.view, obstacleBounds);
 
     this.handleCollisions();
 

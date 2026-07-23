@@ -160,9 +160,19 @@ export class Turtle {
 
   snapToGround(groundY: number): void {
     if (this.grounded || this.state === "idle" || this.state === "sleep") {
-      this.y = groundY - this.currentHeight / 2;
+      this.y = groundY - (this.currentHeight * this.scale) / 2;
       this.prevY = this.y;
     }
+  }
+
+  reflow(deltaY: number, groundY: number): void {
+    if (this.grounded || this.state === "idle" || this.state === "sleep") {
+      this.snapToGround(groundY);
+      return;
+    }
+
+    this.y += deltaY;
+    this.prevY += deltaY;
   }
 
   private get currentHeight(): number {
@@ -245,6 +255,8 @@ export class Turtle {
       this.slideTimer -= dt;
     }
 
+    this.scale = lerp(this.scale, this.targetScale, dt * 8);
+
     this.blinkTimer -= dt;
     if (this.blinkTimer <= 0) {
       this.blinkAmount = 1;
@@ -272,7 +284,7 @@ export class Turtle {
 
     this.y += this.vy * dt;
 
-    const halfHeight = this.currentHeight / 2;
+    const halfHeight = (this.currentHeight * this.scale) / 2;
 
     if (this.y + halfHeight >= groundY) {
       if (!this.grounded) {
@@ -312,7 +324,6 @@ export class Turtle {
 
     this.squash = lerp(this.squash, 1, dt * 10);
     this.stretch = lerp(this.stretch, 1, dt * 10);
-    this.scale = lerp(this.scale, this.targetScale, dt * 8);
 
     this.rotation = this.grounded ? 0 : clamp(this.vy / 2600, -0.22, 0.34);
   }
@@ -342,8 +353,8 @@ export class Turtle {
   }
 
   getHitbox(): Rect {
-    const w = this.width * this.scale * (this.isSliding ? 1.06 : 1) - 10;
-    const h = this.currentHeight * this.scale - 8;
+    const w = (this.width * (this.isSliding ? 1.06 : 1) - 10) * this.scale;
+    const h = (this.currentHeight - 8) * this.scale;
 
     return {
       x: this.x - w / 2,
@@ -357,7 +368,7 @@ export class Turtle {
     const groundY = this.view.groundY;
     const rx = lerp(this.prevX, this.x, alpha);
     const ry = lerp(this.prevY, this.y, alpha);
-    const bottom = ry + this.currentHeight / 2;
+    const bottom = ry + (this.currentHeight * this.scale) / 2;
     const airAmount = clamp((groundY - bottom) / 170, 0, 1);
     const shadowScale = 1 - airAmount * 0.34;
 

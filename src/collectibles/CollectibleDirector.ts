@@ -1,4 +1,13 @@
-import { lerp, randInt, randRange, weightedPick, type RNG, type View } from "../utils/core";
+import { rectsOverlap } from "../physics/collision";
+import {
+  lerp,
+  randInt,
+  randRange,
+  weightedPick,
+  type Rect,
+  type RNG,
+  type View,
+} from "../utils/core";
 
 export type CollectibleType = "shell" | "coin" | "star" | "crystal" | "egg";
 
@@ -185,12 +194,13 @@ export class CollectibleDirector {
     view: View,
     target: { x: number; y: number },
     magnetActive: boolean,
-    magnetRadius: number
+    magnetRadius: number,
+    obstacleBounds: Rect[] = []
   ): void {
     this.nextSpawnDistance -= speed * dt;
 
     if (this.nextSpawnDistance <= 0) {
-      this.spawnPattern(view);
+      this.spawnPattern(view, obstacleBounds);
       this.nextSpawnDistance = randRange(this.rng, 900, 1900);
     }
 
@@ -206,13 +216,23 @@ export class CollectibleDirector {
     }
   }
 
+  reflow(deltaY: number): void {
+    for (const item of this.collectibles) {
+      if (!item.active) continue;
+
+      item.y += deltaY;
+      item.baseY += deltaY;
+      item.prevY += deltaY;
+    }
+  }
+
   draw(ctx: CanvasRenderingContext2D, alpha = 1): void {
     for (const item of this.collectibles) {
       item.render(ctx, alpha);
     }
   }
 
-  private spawnPattern(view: View): void {
+  private spawnPattern(view: View, obstacleBounds: Rect[]): void {
     const type = weightedPick(this.rng, {
       shell: 44,
       coin: 34,
@@ -231,11 +251,15 @@ export class CollectibleDirector {
       const x = startX + i * 58;
       const arcOffset = arc ? Math.sin((i / (count - 1)) * Math.PI) * 74 : 0;
       const y = Math.max(80, baseY - arcOffset);
+      const bounds = { x: x - 19, y: y - 19, w: 38, h: 38 };
+
+      if (obstacleBounds.some((obstacle) => rectsOverlap(bounds, obstacle))) {
+        this.pool.push(item);
+        continue;
+      }
 
       item.reset(type, x, y, this.rng);
       this.collectibles.push(item);
     }
   }
 }
-
-type Rect = { x: number; y: number; w: number; h: number };

@@ -28,6 +28,8 @@ export class Input {
   ) {
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
+    window.addEventListener("blur", this.releaseAll);
+    document.addEventListener("visibilitychange", this.onVisibilityChange);
 
     canvas.addEventListener("pointerdown", this.onCanvasPointerDown);
     window.addEventListener("pointerup", this.onGlobalPointerUp);
@@ -70,6 +72,17 @@ export class Input {
 
   private onGlobalPointerUp = (): void => {
     this.release("jump");
+    this.release("slide");
+  };
+
+  private onVisibilityChange = (): void => {
+    if (document.visibilityState === "hidden") this.releaseAll();
+  };
+
+  private releaseAll = (): void => {
+    for (const action of [...this.pressed]) {
+      this.release(action);
+    }
   };
 
   private press(action: InputAction): void {

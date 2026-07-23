@@ -74,6 +74,7 @@
       .overlay {
         position: absolute;
         inset: 0;
+        z-index: 20;
         display: grid;
         place-items: safe center;
         padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
@@ -405,6 +406,7 @@
       #touch-controls {
         position: absolute;
         inset: auto 0 0 0;
+        z-index: 10;
         display: flex;
         justify-content: space-between;
         padding: 22px calc(22px + env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom))

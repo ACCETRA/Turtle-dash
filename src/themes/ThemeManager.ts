@@ -173,15 +173,26 @@ export class ThemeManager {
   }
 
   get activeTheme(): Theme {
-    return this.transition < 0.5 ? this.current : this.next;
+    return this.transition >= 1 || this.transition < 0.5 ? this.current : this.next;
+  }
+
+  reset(index = 0): void {
+    this.index = ((index % THEMES.length) + THEMES.length) % THEMES.length;
+    this.nextIndex = (this.index + 1) % THEMES.length;
+    this.transition = 1;
+    this.timer = 0;
   }
 
   update(dt: number): void {
     if (this.transition < 1) {
-      this.transition += dt / this.duration;
+      const previousTransition = this.transition;
+      this.transition = Math.min(1, this.transition + dt / this.duration);
+
+      if (previousTransition < 0.5 && this.transition >= 0.5) {
+        this.onThemeChanged?.(this.next);
+      }
 
       if (this.transition >= 1) {
-        this.transition = 1;
         this.index = this.nextIndex;
       }
     } else {
@@ -191,7 +202,6 @@ export class ThemeManager {
         this.timer = 0;
         this.nextIndex = (this.index + 1) % THEMES.length;
         this.transition = 0;
-        this.onThemeChanged?.(this.next);
       }
     }
   }

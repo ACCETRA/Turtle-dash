@@ -94,6 +94,12 @@ export class Obstacle {
     }
   }
 
+  reflow(deltaY: number): void {
+    this.y += deltaY;
+    this.baseY += deltaY;
+    this.prevY += deltaY;
+  }
+
   getHitbox(): Rect {
     const insetX = this.type === "bush" ? 10 : 6;
     const insetY = this.type === "bird" ? 7 : 5;
