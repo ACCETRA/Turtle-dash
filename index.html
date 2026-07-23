@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
     <title>Turtle Dash</title>
     <meta name="description" content="Turtle Dash, a premium endless runner reimagining of the Chrome Dino game." />
     <meta name="application-name" content="Turtle Dash" />
@@ -26,6 +29,17 @@
       * {
         box-sizing: border-box;
         -webkit-tap-highlight-color: transparent;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+
+      .btn,
+      .touch-btn,
+      .skin-btn,
+      select,
+      input,
+      label {
+        touch-action: manipulation;
       }
 
       html,
@@ -61,8 +75,11 @@
         position: absolute;
         inset: 0;
         display: grid;
-        place-items: center;
-        padding: 24px;
+        place-items: safe center;
+        padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+          max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
         background: rgba(4, 8, 16, 0.36);
         backdrop-filter: blur(18px);
         animation: overlayIn 280ms ease;
